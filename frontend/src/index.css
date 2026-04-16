@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
+}
+
+@layer utilities {
+  .citation-marker {
+    @apply inline-flex items-center justify-center w-5 h-5 text-xs font-bold
+           bg-sky-100 text-sky-700 rounded cursor-pointer
+           hover:bg-sky-200 transition-colors;
+  }
+}

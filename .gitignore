@@ -1,0 +1,30 @@
+# Secrets
+.env
+
+# Python
+venv/
+venv*/
+__pycache__/
+*.pyc
+*.egg-info/
+.mypy_cache/
+
+# Cache (pipeline + eval)
+.cache/
+*.cache/
+
+# Eval results (large JSON outputs)
+eval/results/
+
+# Node
+node_modules/
+frontend/dist/
+
+# OS
+.DS_Store
+
+# IDE / tooling
+.claude/
+
+# Unknown binaries
+base.trd

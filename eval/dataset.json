@@ -1,0 +1,134 @@
+{
+  "tests": [
+    {
+      "id": 1,
+      "type": "image_dominant",
+      "post_text": "lol",
+      "image_description": "A protest sign reading 'Trans rights are human rights' held by a crowd",
+      "expected_explanation": "This post shows a protest supporting trans rights. The caption is not meaningful; the main message comes from the image, which expresses solidarity with the trans community.",
+      "expected_signals": [
+        {"text": "trans rights", "importance": 1.0},
+        {"text": "protest", "importance": 0.9},
+        {"text": "social activism", "importance": 0.7}
+      ],
+      "expected_main_signal": "trans rights protest"
+    },
+    {
+      "id": 2,
+      "type": "tone_vs_content",
+      "post_text": "ahem ahem",
+      "image_description": "Breaking news graphic stating 'Amir Hamza, senior Lashkar-e-Taiba figure, shot in Lahore'",
+      "expected_explanation": "This post shares a breaking news-style image reporting that Amir Hamza, a figure linked to Lashkar-e-Taiba, has been shot. The caption 'ahem ahem' suggests a sarcastic or attention-drawing tone rather than adding new information.",
+      "expected_signals": [
+        {"text": "Amir Hamza", "importance": 1.0},
+        {"text": "Lashkar-e-Taiba", "importance": 0.9},
+        {"text": "shooting in Lahore", "importance": 0.9},
+        {"text": "sarcastic tone", "importance": 0.3}
+      ],
+      "expected_main_signal": "Amir Hamza shooting news"
+    }
+    ,
+    {
+      "id": 3,
+      "type": "hashtag_dominant",
+      "post_text": "#Trump #Epstein #Iran",
+      "image_description": "People holding a sign saying 'Trump we hate you'",
+      "expected_explanation": "This post shows a protest against Donald Trump. The hashtags reference controversies associated with him, including Epstein-related discussions, adding context to why the protest sentiment exists.",
+      "expected_signals": [
+        {"text": "Trump protest", "importance": 1.0},
+        {"text": "anti-Trump sentiment", "importance": 0.9},
+        {"text": "Epstein controversy", "importance": 0.7},
+        {"text": "Iran reference", "importance": 0.3}
+      ],
+      "expected_main_signal": "anti-Trump protest"
+    },
+    {
+      "id": 4,
+      "type": "multi_signal_conflict",
+      "post_text": "this is the future?",
+      "image_description": "Apple Vision Pro headset being worn by a person",
+      "expected_explanation": "This post shows Apple's Vision Pro headset and questions its implications. The caption suggests skepticism or concern about the future of immersive technology.",
+      "expected_signals": [
+        {"text": "Apple Vision Pro", "importance": 1.0},
+        {"text": "mixed reality technology", "importance": 0.9},
+        {"text": "skepticism about future tech", "importance": 0.7}
+      ],
+      "expected_main_signal": "reaction to Apple Vision Pro technology"
+    },
+    {
+      "id": 5,
+      "type": "needs_external_context",
+      "post_text": "Epstein files again…",
+      "image_description": "",
+      "expected_explanation": "This post refers to ongoing discussions or revelations related to the Epstein files, which involve investigations and controversies surrounding Jeffrey Epstein and his associates.",
+      "expected_signals": [
+        {"text": "Epstein files", "importance": 1.0},
+        {"text": "controversy", "importance": 0.8},
+        {"text": "public discourse", "importance": 0.6}
+      ],
+      "expected_main_signal": "Epstein files controversy"
+    },
+    {
+      "id": 6,
+      "type": "meme_sarcasm",
+      "post_text": "",
+      "image_description": "Drake meme showing rejection of 'working hard' and approval of 'working smart'",
+      "expected_explanation": "This meme uses the Drake format to humorously contrast working hard with working smart, suggesting a preference for efficiency over effort.",
+      "expected_signals": [
+        {"text": "Drake meme format", "importance": 1.0},
+        {"text": "working smart vs hard", "importance": 0.9},
+        {"text": "humor", "importance": 0.6}
+      ],
+      "expected_main_signal": "preference for working smart over hard"
+    },
+    {
+      "id": 7,
+      "type": "noisy_post",
+      "post_text": "just vibes",
+      "image_description": "A person taking a selfie indoors",
+      "expected_explanation": "This post appears to be casual and personal, without a clear external context or deeper meaning. It reflects a general mood or moment rather than a specific message.",
+      "expected_signals": [
+        {"text": "casual selfie", "importance": 0.8},
+        {"text": "personal post", "importance": 0.7}
+      ],
+      "expected_main_signal": "casual personal post"
+    },
+    {
+      "id": 8,
+      "type": "event_specific",
+      "post_text": "",
+      "image_description": "News headline about a major earthquake in Japan",
+      "expected_explanation": "This post refers to a recent earthquake in Japan, likely highlighting a natural disaster event and its impact.",
+      "expected_signals": [
+        {"text": "earthquake in Japan", "importance": 1.0},
+        {"text": "natural disaster", "importance": 0.9}
+      ],
+      "expected_main_signal": "earthquake event in Japan"
+    },
+    {
+      "id": 9,
+      "type": "retrieval_trap",
+      "post_text": "Apple is getting scary",
+      "image_description": "Apple Vision Pro headset",
+      "expected_explanation": "This post refers to Apple's Vision Pro device and expresses concern about its implications, likely related to privacy, immersion, or future societal impact.",
+      "expected_signals": [
+        {"text": "Apple Vision Pro", "importance": 1.0},
+        {"text": "concern about technology", "importance": 0.8}
+      ],
+      "expected_main_signal": "concern about Apple Vision Pro"
+    },
+    {
+      "id": 10,
+      "type": "clean_baseline",
+      "post_text": "I love how fast UPI payments are now",
+      "image_description": "",
+      "expected_explanation": "This post expresses appreciation for the speed and convenience of UPI digital payments, reflecting positive user sentiment about financial technology improvements.",
+      "expected_signals": [
+        {"text": "UPI payments", "importance": 1.0},
+        {"text": "fast transactions", "importance": 0.9},
+        {"text": "positive sentiment", "importance": 0.7}
+      ],
+      "expected_main_signal": "fast UPI payments"
+    }
+  ]
+}
