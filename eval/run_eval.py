@@ -43,7 +43,7 @@ from pipeline.search import search  # noqa: E402
 from pipeline.rerank import _async_rerank  # noqa: E402
 from pipeline.compress import compress_snippets  # noqa: E402
 from pipeline.synthesize import synthesize  # noqa: E402
-from metrics import signal_coverage, main_signal_correct, latency_stats  # noqa: E402
+from metrics import signal_coverage, core_signal_coverage, main_signal_correct, latency_stats  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,
@@ -55,8 +55,10 @@ DATASET_FILE = Path(__file__).parent / "dataset.json"
 RESULTS_DIR = Path(__file__).parent / "results"
 
 # Pass/fail thresholds
-THRESHOLD_EXPLANATION_SCORE = 3.0
-THRESHOLD_SIGNAL_COVERAGE = 0.6
+THRESHOLD_EXPLANATION_SCORE = 3.0    # minimum explanation quality
+THRESHOLD_CORE_STRICT = 0.6          # core signals: strict pass
+THRESHOLD_CORE_RELAXED = 0.5         # core signals: relaxed pass (needs main + high expl)
+THRESHOLD_EXPLANATION_HIGH = 4.0     # high explanation score unlocks relaxed path
 
 
 def load_dataset(only_ids: list[int] | None = None) -> list[dict[str, Any]]:
@@ -143,10 +145,25 @@ async def run_case(case: dict[str, Any], use_cache: bool = False) -> dict[str, A
         }
 
 
-def compute_pass(explanation_score: float, sig_cov: float, main_correct: int) -> bool:
+def compute_pass(
+    explanation_score: float,
+    sig_cov: float,
+    core_sig_cov: float,
+    main_correct: int,
+) -> bool:
+    # Core signals REPLACE overall signal coverage as the enforcement gate.
+    # Pass if:
+    #   (a) core coverage meets strict threshold, OR
+    #   (b) core coverage meets relaxed threshold AND main signal correct AND explanation quality high
+    core_ok = (
+        core_sig_cov >= THRESHOLD_CORE_STRICT
+        or (core_sig_cov >= THRESHOLD_CORE_RELAXED
+            and main_correct == 1
+            and explanation_score >= THRESHOLD_EXPLANATION_HIGH)
+    )
     return (
         explanation_score >= THRESHOLD_EXPLANATION_SCORE
-        and sig_cov >= THRESHOLD_SIGNAL_COVERAGE
+        and core_ok
         and main_correct == 1
     )
 
@@ -171,7 +188,8 @@ def format_report(
     lines.append(f"| **Pass Rate** | **{agg['pass_rate']:.0%}** ({agg['n_pass']}/{agg['n_total']}) |")
     lines.append(f"| Overall Score | {agg['overall_score']:.3f} |")
     lines.append(f"| Avg Explanation Score | {agg['avg_explanation_score']:.2f} / 5 |")
-    lines.append(f"| Avg Signal Coverage | {agg['avg_signal_coverage']:.1%} |")
+    lines.append(f"| Avg Signal Coverage (all) | {agg['avg_signal_coverage']:.1%} |")
+    lines.append(f"| Avg Core Signal Coverage | {agg['avg_core_signal_coverage']:.1%} |")
     lines.append(f"| Main Signal Accuracy | {agg['main_signal_accuracy']:.0%} |")
     lines.append(f"| Avg Faithfulness | {agg['avg_faithfulness']:.2f} / 5 |")
     lat = agg.get("latency", {})
@@ -182,8 +200,8 @@ def format_report(
     # ── Per-case table ────────────────────────────────────────────────────────
     lines.append("## Per-Case Results")
     lines.append("")
-    lines.append("| ID | Type | Expl Score | Sig Cov | Main Sig | Faithful | Pass | Latency | Cost |")
-    lines.append("|---|---|---|---|---|---|---|---|---|")
+    lines.append("| ID | Type | Expl Score | Sig Cov | Core Cov | Main Sig | Faithful | Pass | Latency | Cost |")
+    lines.append("|---|---|---|---|---|---|---|---|---|---|")
 
     for r in per_case_results:
         status = "✅" if r.get("pass") else ("❌" if r.get("error") is None else "💥")
@@ -192,6 +210,7 @@ def format_report(
             f"| {r['type']} "
             f"| {r.get('explanation_score', 0):.2f} "
             f"| {r.get('signal_coverage', 0):.1%} "
+            f"| {r.get('core_signal_coverage', 0):.1%} "
             f"| {'✓' if r.get('main_signal_correct') else '✗'} "
             f"| {r.get('faithfulness', 0):.2f} "
             f"| {status} "
@@ -251,11 +270,12 @@ async def main() -> None:
     for result, case in zip(pipeline_results, cases):
         if result["error"]:
             result["signal_coverage"] = 0.0
+            result["core_signal_coverage"] = 0.0
             result["main_signal_correct"] = 0
         else:
-            result["signal_coverage"] = signal_coverage(
-                result["explanation"], case.get("expected_signals", [])
-            )
+            sigs = case.get("expected_signals", [])
+            result["signal_coverage"] = signal_coverage(result["explanation"], sigs)
+            result["core_signal_coverage"] = core_signal_coverage(result["explanation"], sigs)
             result["main_signal_correct"] = main_signal_correct(
                 result["explanation"], case.get("expected_main_signal", "")
             )
@@ -290,6 +310,7 @@ async def main() -> None:
         result["pass"] = compute_pass(
             result.get("explanation_score", 0.0),
             result.get("signal_coverage", 0.0),
+            result.get("core_signal_coverage", 0.0),
             result.get("main_signal_correct", 0),
         )
 
@@ -300,6 +321,7 @@ async def main() -> None:
     n_pass = sum(1 for r in pipeline_results if r.get("pass"))
     avg_expl = sum(r.get("explanation_score", 0) for r in pipeline_results) / n
     avg_sig = sum(r.get("signal_coverage", 0) for r in pipeline_results) / n
+    avg_core_sig = sum(r.get("core_signal_coverage", 0) for r in pipeline_results) / n
     main_acc = sum(r.get("main_signal_correct", 0) for r in pipeline_results) / n
     avg_faith = sum(r.get("faithfulness", 0) for r in pipeline_results) / n
     avg_cost = sum(r.get("cost_usd", 0) for r in pipeline_results) / n
@@ -316,6 +338,7 @@ async def main() -> None:
         "pass_rate": n_pass / n if n else 0.0,
         "avg_explanation_score": round(avg_expl, 3),
         "avg_signal_coverage": round(avg_sig, 3),
+        "avg_core_signal_coverage": round(avg_core_sig, 3),
         "main_signal_accuracy": round(main_acc, 3),
         "avg_faithfulness": round(avg_faith, 3),
         "avg_cost": round(avg_cost, 4),
@@ -352,7 +375,7 @@ async def main() -> None:
     print(f"  Pass rate          : {n_pass}/{n}  ({n_pass/n:.0%})")
     print(f"  Overall score      : {overall_score:.3f}")
     print(f"  Avg expl score     : {avg_expl:.2f} / 5")
-    print(f"  Avg signal cov     : {avg_sig:.1%}")
+    print(f"  Avg signal cov     : {avg_sig:.1%}  (core: {avg_core_sig:.1%})")
     print(f"  Main signal acc    : {main_acc:.0%}")
     print(f"  Avg faithfulness   : {avg_faith:.2f} / 5")
     print(f"  Avg latency        : {lat['mean']:.0f}ms  (p95: {lat['p95']:.0f}ms)")

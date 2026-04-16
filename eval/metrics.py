@@ -29,6 +29,7 @@ from pipeline.rerank import _model as _sentence_model  # noqa: E402
 
 SIGNAL_MATCH_THRESHOLD = 0.42
 MAIN_SIGNAL_THRESHOLD = 0.48
+CORE_IMPORTANCE_THRESHOLD = 0.8   # signals with importance >= this are "core"
 
 
 def _cosine(a: np.ndarray, b: np.ndarray) -> float:
@@ -64,6 +65,17 @@ def signal_coverage(explanation: str, expected_signals: list[dict[str, Any]]) ->
             captured_importance += importance
 
     return round(captured_importance / total_importance, 4) if total_importance > 0 else 0.0
+
+
+def core_signal_coverage(explanation: str, expected_signals: list[dict[str, Any]]) -> float:
+    """
+    Like signal_coverage but restricted to core signals (importance >= CORE_IMPORTANCE_THRESHOLD).
+    Returns 1.0 if there are no core signals (nothing to enforce).
+    """
+    core = [s for s in expected_signals if float(s.get("importance", 0)) >= CORE_IMPORTANCE_THRESHOLD]
+    if not core:
+        return 1.0
+    return signal_coverage(explanation, core)
 
 
 def main_signal_correct(explanation: str, expected_main_signal: str) -> int:
